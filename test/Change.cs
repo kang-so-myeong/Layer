@@ -1,0 +1,9 @@
+using System; using System.Linq; using System.Threading; using Windows.Devices.Radios;
+static class Probe { static void Main() { Console.OutputEncoding = System.Text.Encoding.UTF8; Action<string, object, object> w = (x1, x2, x3) => Console.WriteLine((Equals(x2, x3) ? "OK   " : "FAIL ") + x1 + "  " + x2 + " / " + x3);
+ int v = Sound.Level; Sound.Level = v + 3; w("volume", Sound.Level, v + 3); Sound.Level = v; w("volume back", Sound.Level, v); bool m = Sound.Muted; Sound.Muted = !m; w("mute", Sound.Muted, !m); Sound.Muted = m; m = Sound.MicMuted; Sound.MicMuted = !m; w("mic", Sound.MicMuted, !m); Sound.MicMuted = m;
+ var p = Sound.Players().First(x => x.Path.EndsWith("Discord.exe") || !x.System); int l = p.Level; p.Level = 40; w("app volume " + p.Name, Sound.Players().First(x => x.Path == p.Path).Level, 40); p.Level = l; p.Muted = true; w("app mute", Sound.Players().First(x => x.Path == p.Path).Muted, true); p.Muted = false;
+ int b = Gear.Bright(); Gear.Bright(70); Thread.Sleep(500); w("bright", Gear.Bright(), 70); Gear.Bright(b); Thread.Sleep(500); w("bright back", Gear.Bright(), b);
+ var n = Gear.Night; Gear.SetNight(true); Thread.Sleep(1500); w("night", Gear.Night, (bool?)true); Gear.SetNight(n == true); Thread.Sleep(800); w("night back", Gear.Night, n);
+ var q = Gear.QuietName(); Gear.SetQuiet(true); Thread.Sleep(500); w("quiet", Gear.Quiet, (bool?)true); Console.WriteLine("     " + Gear.QuietName()); Gear.SetQuiet(false); Thread.Sleep(300); w("quiet back", Gear.QuietName(), q);
+ var t = Gear.Radio_(RadioKind.Bluetooth).Result; Gear.Radio_(RadioKind.Bluetooth, t != true).Wait(); Thread.Sleep(2500); w("bluetooth", Gear.Radio_(RadioKind.Bluetooth).Result, (bool?)(t != true)); Gear.Radio_(RadioKind.Bluetooth, t == true).Wait(); Thread.Sleep(1500); w("bluetooth back", Gear.Radio_(RadioKind.Bluetooth).Result, t);
+ var o = Sound.Outputs().First(d => d.Now); w("output", Sound.Use(o.Id), true); } }
