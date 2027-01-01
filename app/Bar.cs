@@ -26,7 +26,7 @@ static class Bar
     }
 
     // 고정한 앱
-    static App Find(string id, string name) { if (id.StartsWith("path:")) return Wins.Loose(id.Substring(5), name); var a = Wins.Apps.FirstOrDefault(x => x.Id == id); if (a == null) Wins.Apps.Add(a = new App { Id = id, Name = name }); return a; }
+    public static App Find(string id, string name) { if (id.StartsWith("path:")) return Wins.Loose(id.Substring(5), name); var a = Wins.Apps.FirstOrDefault(x => x.Id == id); if (a == null) Wins.Apps.Add(a = new App { Id = id, Name = name }); return a; }
     static void Load()
     {
         Action<string, string[]> take = (m, f) => { if (f.Length == 2) Kept(m).Add(new Item { Pin = true, A = Find(f[0], f[1]) }); else if (f.Length == 4) Kept(m).Add(new Item { Pin = true, A = Find(f[0], f[1]), B = Find(f[2], f[3]) }); };
@@ -67,7 +67,7 @@ static class Bar
         Preview.Hide(); bool side = Side; double room = side ? Look.H - 20 - 76 : Look.W - 2 * (Math.Max(Sys.Width, 230) + 30); int n = items.Count + 1; double gap = 6; cell = Math.Max(24, Math.Min(Set.Size, (room - 40) / n - gap));
         var p = new StackPanel { Orientation = side ? Orientation.Vertical : Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; double len = 16;
         Action<FrameworkElement, double> add = (e, size) => { double g = p.Children.Count > 0 ? gap : 0; e.Margin = side ? new Thickness(0, g, 0, 0) : new Thickness(g, 0, 0, 0); p.Children.Add(e); len += size + g; };
-        Action line = () => add(new Border { Background = Look.B(44, 255, 255, 255), Width = side ? cell * 0.6 : 1, Height = side ? 1 : cell * 0.6 }, 1);
+        Action line = () => add(new Border { Background = Look.Rule, Width = side ? cell * 0.6 : 1, Height = side ? 1 : cell * 0.6 }, 1);
         var dots = new UniformGridLite(cell); var all = new Btn("앱스", dots, cell * 0.31) { Width = cell, Height = cell, Grow = 1.1 }; all.Click += (s, e) => { Preview.Hide(); if (File.Exists(drawer)) { N.AllowSetForegroundWindow(-1); N.Open(drawer); } else N.Combo(0x5B); }; all.Right = e => N.Combo(0x5B, 0x58); Tip(all, () => "앱스"); add(all, cell); line();
         bool split = false; foreach (var i in items) { if (!i.Pin && !split) { split = true; if (pins.Count > 0) line(); } Make(i); add(i.Btn, cell); }
         Dock.Face.Child = p; double thick = cell + 16; len += 4;
@@ -81,16 +81,16 @@ static class Bar
     }
     public static FrameworkElement Plate(App a, double c)
     {
-        string s = Set.Shape; if (s == "원래대로") return Look.Pic(a, c * 0.86); double b = c * 0.9; return new Border { Width = b, Height = b, CornerRadius = new CornerRadius(s == "동그라미" ? b / 2 : b * 0.31), Background = Look.Pale(a) ? Look.B(255, 38, 41, 52) : Look.B(255, 245, 246, 250), Child = Look.Pic(a, b * (s == "동그라미" ? 0.66 : 0.74)) };
+        string s = Set.Shape; if (s == "원래대로") return Look.Pic(a, c * 0.86); double b = c * 0.9; return new Border { Width = b, Height = b, CornerRadius = new CornerRadius(s == "동그라미" ? b / 2 : b * 0.31), Background = Look.Pale(a) ? Look.B(255, 38, 40, 42) : Look.Snow, Child = Look.Pic(a, b * (s == "동그라미" ? 0.66 : 0.74), true) };
     }
     static void Face(Item i)
     {
         if (i.Btn == null) return; var g = new Grid { Width = cell, Height = cell };
-        if (i.B == null) { if (i.A.Icon == null) g.Children.Add(new Border { Width = cell * 0.8, Height = cell * 0.8, CornerRadius = new CornerRadius(cell * 0.25), Background = Look.Hover, Child = new TextBlock { Text = i.A.Name.Substring(0, 1), FontFamily = Look.Font, FontSize = cell * 0.4, Foreground = Look.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } }); else g.Children.Add(Plate(i.A, cell)); }
+        if (i.B == null) { if (i.A.Icon == null) g.Children.Add(new Border { Width = cell * 0.8, Height = cell * 0.8, CornerRadius = new CornerRadius(cell * 0.25), Background = Look.Hover, Child = new TextBlock { Text = i.A.Name.Substring(0, 1), FontFamily = Look.Font, FontSize = cell * 0.4, Foreground = Look.Ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } }); else g.Children.Add(Plate(i.A, cell)); }
         else { var r = Look.Row(2, Look.Pic(i.A, cell * 0.38), Look.Pic(i.B, cell * 0.38)); r.HorizontalAlignment = HorizontalAlignment.Center; r.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(new Border { Width = cell * 0.9, Height = cell * 0.9, CornerRadius = new CornerRadius(cell * 0.28), Background = Look.Hover, Child = r }); }
         i.Dot = new Border { Height = 3, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -5) }; g.Children.Add(i.Dot); i.Btn.Inside = g; Dots(i);
     }
-    static void Dots(Item i) { if (i.Dot == null) return; bool on = i.W.Any(w => w.H == Wins.Front), fl = i.W.Any(w => w.Flash); i.Dot.Width = i.W.Count == 0 ? 0 : on ? 16 : i.W.Count > 1 ? 9 : 5; if (fl) i.Dot.Background = Look.B(255, 255, 122, 89); else if (on) i.Dot.SetResourceReference(Border.BackgroundProperty, "ac"); else i.Dot.Background = Look.Soft; if (fl) { i.Dot.Width = 16; } }
+    static void Dots(Item i) { if (i.Dot == null) return; bool on = i.W.Any(w => w.H == Wins.Front), fl = i.W.Any(w => w.Flash); i.Dot.Width = i.W.Count == 0 ? 0 : on ? 16 : i.W.Count > 1 ? 9 : 5; if (fl) i.Dot.Background = Look.B(255, 240, 160, 0); else if (on) i.Dot.SetResourceReference(Border.BackgroundProperty, "red"); else i.Dot.Background = Look.Dim; if (fl) { i.Dot.Width = 16; } }
 
     static void Make(Item i)
     {
@@ -132,7 +132,7 @@ static class Bar
     }
     public static List<Menu.Line> DockMenu()
     {
-        return new List<Menu.Line> { new Menu.Line("도크 내리기  (Ctrl+Alt+D)", Toggle), new Menu.Line("꾸미기", Style.Show), new Menu.Line("작업 관리자", () => N.Open("taskmgr.exe")), new Menu.Line("바탕 화면 보기", () => N.Combo(0x5B, 0x44)), null, new Menu.Line("원래 작업 표시줄로  (" + Hotkey.Keys + ")", () => Program.Rest(true)), new Menu.Line("Layer 끝내기", Program.Quit) };
+        return new List<Menu.Line> { new Menu.Line((parts.Any(Set.Pin) ? "모두 고정 풀기" : "모두 고정") + "  (Ctrl+Alt+D)", Toggle), new Menu.Line("꾸미기", Style.Show), new Menu.Line("워프 효과 보기", () => Program.Later(250, () => Intro.Play(true))), new Menu.Line("작업 관리자", () => N.Open("taskmgr.exe")), new Menu.Line("바탕 화면 보기", () => N.Combo(0x5B, 0x44)), null, new Menu.Line("원래 작업 표시줄로  (" + Hotkey.Keys + ")", () => Program.Rest(true)), new Menu.Line("Layer 끝내기", Program.Quit) };
     }
 
     // 숨고 나오기
@@ -140,30 +140,52 @@ static class Bar
     static bool AtEdge(POINT p) { var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds; if (p.X < b.Left || p.X >= b.Right || p.Y < b.Top || p.Y >= b.Bottom) return false; if (p.Y >= b.Bottom - 2) return true; return Set.Pos == "왼쪽" ? p.X <= b.Left + 1 : Set.Pos == "오른쪽" && p.X >= b.Right - 2; }
     static int edge;
 
-    // 화면 맨 아래 끝. 보이지 않지만 어디를 눌러도 도크가 내려가고 올라온다
+    // 화면 맨 아래 끝. 보이지 않지만 누른 자리 위의 구역(음악, 도크, 상태)만 고정되고 풀린다
     static Surface grip;
     static void Grip()
     {
-        if (grip == null) { grip = new Surface("Layer 아래 끝") { Round = 0, Bare = true }; grip.Face.BorderThickness = new Thickness(0); grip.Face.Background = Look.B(1, 0, 0, 0); grip.Win.MouseLeftButtonDown += (s, e) => { if (e.ClickCount != 2) Toggle(); }; }
+        if (grip == null) grip = Rim.Make("Layer 아래 끝", Press);
         grip.Put(0, Look.H - 3, Look.W, 3);
     }
-    public static void Toggle()
+    static readonly string[] parts = { "음악", "도크", "상태" };
+    /// 누른 자리 위에 있는 구역. 구역 사이는 가까운 쪽으로 친다
+    static string Part(double x)
     {
-        if (Resting || full || Taskbar.Peeking) return; if (!Set.Own) Set.Put("도크", "직접"); bool down = Dock.Shown || Sys.Shown; Set.Put("도크 내림", down ? 1 : 0); Set.Save(); near = false;
-        if (down) { Quick.Hide(); Style.Hide(); Menu.Hide(); Preview.Hide(); } Arrange(); Visible(!down);
+        double a = !NowBar.Any ? 0 : Side ? Now.X + Now.Width + 12 : (Now.X + Now.Width + Dock.X) / 2, b = Side ? Sys.X - 12 : (Dock.X + Dock.Width + Sys.X) / 2; return x < a ? "음악" : x > b ? "상태" : "도크";
     }
+    static Surface Of(string part) { return part == "음악" ? Now : part == "상태" ? Sys : Dock; }
+    // 구역마다: 아래 끝에 마우스를 대면 올라오고, 떼면 내려간다. 누르면 고정되어 계속 떠 있다
+    static readonly bool[] over = new bool[3]; static readonly int[] gone = new int[3]; static int at; static bool let;
+    static void Pin(string part, bool on) { Set.Put(part + " 고정", on ? 1 : 0); if (on) return; int i = Array.IndexOf(parts, part); over[i] = false; gone[i] = 0; let = true; if (part == "상태") Quick.Hide(); if (part == "도크") Style.Hide(); Menu.Hide(); Preview.Hide(); }
+    static bool Ready() { if (Intro.Busy || Resting || full || Taskbar.Peeking) return false; if (!Set.Own) Set.Put("도크", "직접"); return true; }
+    static void Done() { Set.Save(); near = false; Arrange(); Own(); }
+    /// 셋을 한꺼번에: 하나라도 고정되어 있으면 모두 풀고, 아니면 모두 고정한다
+    public static void Toggle() { if (!Ready()) return; bool on = !parts.Any(Set.Pin); foreach (var p in parts) Pin(p, on); Done(); }
+    static void Press(POINT m) { if (!Ready()) return; string p = Part(m.X / Look.S); Pin(p, !Set.Pin(p)); Done(); }
+    /// 잠깐 모두 보여 준다 (켜졌을 때)
+    public static void Greet() { for (int i = 0; i < 3; i++) { over[i] = true; gone[i] = -30; } }
+    static bool Under(Surface s, POINT p) { return Around(s, p) || s.Shown && !(Side && s == Dock) && p.X / Look.S >= s.X - 10 && p.X / Look.S <= s.X + s.Width + 10 && p.Y / Look.S >= s.Y - 10; }
+    static void Hover(POINT p, bool held)
+    {
+        bool rim = AtEdge(p) && System.Windows.Forms.Control.MouseButtons == System.Windows.Forms.MouseButtons.None; if (rim) at++; else { at = 0; if (!AtEdge(p)) let = false; }
+        string hit = at < 2 || let ? null : Side && p.Y < (Look.H - 2) * Look.S ? "도크" : Part(p.X / Look.S); for (int i = 0; i < 3; i++) { var s = Of(parts[i]); if (parts[i] == hit || over[i] && s.Shown && (held || Under(s, p))) { over[i] = true; gone[i] = Math.Min(gone[i], 0); } else if (over[i] && ++gone[i] > 5) { over[i] = false; gone[i] = 0; } } Own();
+    }
+    static void Own() { Up(0, NowBar.Any); Up(1, items.Count + pins.Count > 0); Up(2, true); }
+    static readonly bool?[] edged = new bool?[3];
+    static void Up(int i, bool any) { var s = Of(parts[i]); bool pin = Set.Pin(parts[i]); if (edged[i] != pin) { edged[i] = pin; s.Face.BorderBrush = pin ? Look.Soft : Look.Line; } s.Show(any && (Style.Open || pin || over[i])); }
+
     /// 도크와 화면 끝 사이의 틈도 도크 위로 친다
     static bool Around(Surface s, POINT p) { if (!s.Shown) return false; var z = Zone(s); z.Inflate((int)(10 * Look.S), (int)(10 * Look.S)); return z.Contains(p.X, p.Y); }
     static void Watch()
     {
-        if (grip != null) grip.Show(Set.Own && !full && !Resting && !Taskbar.Peeking); if (Resting) return; if (Split.Active) { near = false; } if (++slow % 8 == 0 || !full) { bool f = Wins.Full(); if (f != full) { full = f; watch.Interval = TimeSpan.FromMilliseconds(f ? 250 : 60); } } if (slow % 16 == 0) Taskbar.Keep();
+        if (Intro.Busy) return; if (grip != null) grip.Show(Set.Own && !full && !Resting && !Taskbar.Peeking); if (Resting) return; if (Split.Active) { near = false; } if (++slow % 8 == 0 || !full) { bool f = Wins.Full(); if (f != full) { full = f; watch.Interval = TimeSpan.FromMilliseconds(f ? 250 : 60); } } if (slow % 16 == 0) Taskbar.Keep();
         if (Taskbar.Peeking) { PeekEnd(); return; } POINT p; N.GetCursorPos(out p); Edge.Watch(p, full); bool held = Quick.Open || Style.Open || Menu.Open || Preview.Open || drag != null; if (full && !held) { near = false; Visible(false); return; }
         edge = AtEdge(p) && (System.Windows.Forms.Control.MouseButtons == System.Windows.Forms.MouseButtons.None || near) ? edge + 1 : 0; bool inside = Around(Dock, p) || Around(Sys, p) || Around(Now, p); if (edge >= 2) near = true; if (near && !inside && edge == 0 && !held) { if (++away > 7) { near = false; away = 0; } } else away = 0;
-        if (Set.Own) { near = false; Visible(!Set.Down || Style.Open); return; }
+        if (Set.Own) { near = false; Hover(p, Quick.Open || Menu.Open || Preview.Has(p) || drag != null); return; }
         if (near || held || Set.Always && !Side) { Visible(true); return; } if (slow % 3 != 0) return; bool hide = Wins.Covers(Zone(Set.Always ? Sys : Dock)); if (inside && Sys.Shown) hide = false; Visible(!hide); if (Set.Always) Dock.Show(true);
     }
     static void Visible(bool on) { if (on || !Set.Always || !Side || full || Resting || Taskbar.Peeking) Dock.Show(on && items.Count + pins.Count > 0); Sys.Show(on); Now.Show(on && NowBar.Any); }
-    public static void Again() { if (!Resting && Sys.Shown) Now.Show(NowBar.Any); }
+    public static void Again() { if (Intro.Busy || Resting || full || Taskbar.Peeking) return; if (Set.Own) Own(); else if (Sys.Shown) Now.Show(NowBar.Any); }
     public static void Rest(bool on) { Resting = on; if (on) { Visible(false); Quick.Hide(); Style.Hide(); Menu.Hide(); Preview.Hide(); Edge.Hide(); Edge.Watch(new POINT(), true); if (grip != null) grip.Show(false); } Arrange(); }
     public static void Screen() { shape = ""; Refresh(); }
 
@@ -179,5 +201,5 @@ static class Bar
 /// 점 아홉 개
 class UniformGridLite : Canvas
 {
-    public UniformGridLite(double size) { Width = Height = size; double d = Math.Max(3.5, size * 0.125), g = size * 0.09, o = (size - d * 3 - g * 2) / 2; for (int i = 0; i < 9; i++) { var e = new Ellipse { Width = d, Height = d, Fill = Look.White }; SetLeft(e, o + i % 3 * (d + g)); SetTop(e, o + i / 3 * (d + g)); Children.Add(e); } IsHitTestVisible = false; }
+    public UniformGridLite(double size) { Width = Height = size; double d = Math.Max(3.5, size * 0.125), g = size * 0.09, o = (size - d * 3 - g * 2) / 2; for (int i = 0; i < 9; i++) { var e = new Ellipse { Width = d, Height = d, Fill = Look.Ink }; SetLeft(e, o + i % 3 * (d + g)); SetTop(e, o + i / 3 * (d + g)); Children.Add(e); } IsHitTestVisible = false; }
 }

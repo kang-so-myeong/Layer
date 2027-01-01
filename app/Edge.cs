@@ -11,20 +11,18 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-/// 화면 옆 손잡이를 누르면 나오는 패널: 자주 쓰는 앱과 복사한 것들
+/// 화면 옆 가장자리를 누르면 나오는 패널: 자주 쓰는 앱과 복사한 것들
 static class Edge
 {
     static Surface hand, apps, clip; public static bool Open { get { return apps != null && apps.Shown; } } static DateTime opened; static bool Left { get { return Set.Pos == "오른쪽"; } }
     public static bool On { get { return Set.Get("엣지 패널", "켬") == "켬"; } }
     public static void Start()
     {
-        hand = new Surface("Layer 손잡이") { Round = 3.5 }; var line = new Border { Background = Look.B(190, 255, 255, 255), CornerRadius = new CornerRadius(3) }; hand.Face.Child = line; hand.Win.Cursor = Cursors.Hand; hand.Win.MouseEnter += (s, e) => line.SetResourceReference(Border.BackgroundProperty, "ac"); hand.Win.MouseLeave += (s, e) => line.Background = Look.B(190, 255, 255, 255);
-        double from = 0, top = 0; bool held = false, moved = false; hand.Win.MouseLeftButtonDown += (s, e) => { POINT p; N.GetCursorPos(out p); from = p.Y / Look.S; top = hand.Y; held = true; moved = false; hand.Win.CaptureMouse(); };
-        hand.Win.MouseMove += (s, e) => { if (!held) return; POINT p; N.GetCursorPos(out p); double d = p.Y / Look.S - from; if (!moved && Math.Abs(d) < 6) return; moved = true; double y = Math.Max(30, Math.Min(Look.H - 180, top + d)); Set.Put("손잡이 높이", (int)(y * 100 / Look.H)); Spot(); };
-        hand.Win.MouseLeftButtonUp += (s, e) => { if (!held) return; held = false; hand.Win.ReleaseMouseCapture(); if (moved) Set.Save(); else Toggle(); }; hand.Win.MouseRightButtonUp += (s, e) => Menu.Show(new List<Menu.Line> { new Menu.Line("엣지 패널 끄기 (꾸미기에서 다시 켜기)", () => { Set.Put("엣지 패널", "끔"); Set.Save(); }) }, null);
+        hand = Rim.Make("Layer 옆 끝", p => Toggle(), () => Menu.Show(new List<Menu.Line> { new Menu.Line("엣지 패널 끄기 (꾸미기에서 다시 켜기)", () => { Set.Put("엣지 패널", "끔"); Set.Save(); }) }, null));
         apps = new Surface("Layer 엣지"); clip = new Surface("Layer 복사한 것들"); Spot();
     }
-    public static void Spot() { if (hand == null) return; hand.Put(Left ? 1 : Look.W - 8, Look.H * Set.Num("손잡이 높이", 36, 3, 80) / 100.0, 7, 84); }
+/// 옆 끝 두 줄. 창 닫기 단추가 있는 위쪽 모서리와 아래쪽 모서리는 비워 둔다
+    public static void Spot() { if (hand == null) return; double w = 2 / Look.S; hand.Put(Left ? 0 : Look.W - w, 70, w, Look.H - 140); }
 
     public static void Toggle() { if (Open) Hide(); else Show(); }
     /// 패널은 초점을 가져가지 않으므로, 떠 있는 동안만 Esc 를 대신 받는다. 안 그러면 뒤에 있는 앱까지 Esc 가 눌린다
@@ -36,7 +34,7 @@ static class Edge
     public static void Hide() { if (!Open) return; Esc(false); apps.Show(false); clip.Show(false); }
     public static void Show()
     {
-        Quick.Hide(); Style.Hide(); Preview.Hide(); double side = Left ? -130 : 130; apps.Dx = side; clip.Dx = side * 2.4; Apps(); Clips(); opened = DateTime.UtcNow; N.GetAsyncKeyState(1); N.GetAsyncKeyState(0x1B); clip.Show(true); apps.Show(true); Esc(true);
+        Quick.Hide(); Style.Hide(); Preview.Hide(); double side = Left ? -130 : 130; apps.Dx = side; clip.Dx = side * 2.4; Apps(); Clips(); opened = DateTime.UtcNow; N.GetAsyncKeyState(1); N.GetAsyncKeyState(0x1B); bool first = Set.Get("복사 카드 봄", "0") == "0"; if (first) { Set.Put("복사 카드 봄", 1); Set.Save(); } clip.Show(first); apps.Show(true); Esc(true);
     }
     /// 다른 곳을 누르거나 Esc 를 누르면 닫는다
     public static void Watch(POINT p, bool full)
@@ -47,7 +45,7 @@ static class Edge
 
     static void Apps()
     {
-        var l = Bar.Kept("엣지"); var p = new StackPanel { Margin = new Thickness(0, 9, 0, 9) }; double c = Math.Min(50, (Look.H - 190) / (l.Count + 1) - 8);
+        var l = Bar.Kept("엣지"); var p = new StackPanel { Margin = new Thickness(0, 9, 0, 9) }; double c = Math.Min(50, (Look.H - 234) / (l.Count + 1) - 8);
         foreach (var i in l)
         {
             var a = i.A; var b = new Btn(a.Name, Bar.Plate(a, c), c * 0.31, null, Look.Touch) { Width = c, Height = c, Grow = 1.1, Margin = new Thickness(0, 4, 0, 4) }; ((FrameworkElement)b.Inside).HorizontalAlignment = HorizontalAlignment.Center; ((FrameworkElement)b.Inside).VerticalAlignment = VerticalAlignment.Center;
@@ -55,6 +53,8 @@ static class Edge
             if (a.Icon == null) Bar.Icon(a, () => b.Inside = Bar.Plate(a, c));
         }
         var plus = Look.Text("+", 22, false, Look.Soft); plus.HorizontalAlignment = HorizontalAlignment.Center; plus.Margin = new Thickness(0, -3, 0, 0); var add = new Btn("앱 넣기", plus, 17, Look.Cell) { Width = 34, Height = 34, Margin = new Thickness(0, 5, 0, 5) }; add.Click += (s, e) => Menu.Show(Bar.Choices("엣지").Take(14).Select(a => new Menu.Line(a.Name, () => { Bar.Keep("엣지", a, true); if (Open) Apps(); })).ToList(), null); p.Children.Add(add);
+        // 복사한 것들 카드는 처음 한 번만 저절로 뜨고, 그 뒤로는 이 단추로 연다
+        var paste = new Btn("복사한 것들", Look.Icon("clip", 17), 17, Look.Cell) { Width = 34, Height = 34, Margin = new Thickness(0, 5, 0, 5) }; paste.Click += (s, e) => { if (!clip.Shown) Clips(); clip.Show(!clip.Shown); }; p.Children.Add(paste);
         var tip = Look.Text("끌어서\n화면 나누기", 11, false, Look.Soft); tip.TextAlignment = TextAlignment.Center; tip.HorizontalAlignment = HorizontalAlignment.Center; tip.Margin = new Thickness(0, 3, 0, 0); p.Children.Add(tip);
         apps.Face.Child = p; double w1 = 82, h = Look.Need(p, w1 - 2, 2000).Height + 2; apps.Put(Left ? 10 : Look.W - w1 - 10, (Look.H - 60 - h) / 2, w1, h);
     }

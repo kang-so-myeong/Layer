@@ -19,7 +19,7 @@ static class Menu
         if (s == null) s = new Surface("Layer 메뉴", true) { Round = 18, Dy = 10, Lost = Hide }; double w = 190; var p = new StackPanel { Margin = new Thickness(6) };
         foreach (var l in lines)
         {
-            if (l == null) { p.Children.Add(new Border { Height = 1, Background = Look.Line, Margin = new Thickness(10, 5, 10, 5) }); continue; } var t = Look.Text(l.Text, 13); t.MaxWidth = 270; var b = new Btn(l.Text, t, 12) { Height = 34, Pad = new Thickness(12, 0, 12, 0) }; var x = l; b.Click += (o, e) => { Hide(); x.Do(); }; p.Children.Add(b); t.Measure(new Size(270, 40)); w = Math.Max(w, t.DesiredSize.Width + 40);
+            if (l == null) { p.Children.Add(new Border { Height = 1, Background = Look.Rule, Margin = new Thickness(10, 5, 10, 5) }); continue; } var t = Look.Text(l.Text, 13); t.MaxWidth = 270; var b = new Btn(l.Text, t, 12) { Height = 34, Pad = new Thickness(12, 0, 12, 0) }; var x = l; b.Click += (o, e) => { Hide(); x.Do(); }; p.Children.Add(b); t.Measure(new Size(270, 40)); w = Math.Max(w, t.DesiredSize.Width + 40);
         }
         s.Face.Child = p; p.Measure(new Size(w, 2000)); double h = p.DesiredSize.Height + 2; Place(s, at, w, h); s.Show(true);
     }
@@ -37,7 +37,7 @@ static class Preview
     [StructLayout(LayoutKind.Sequential)] struct THUMB { public int Flags; public RECT Dst, Src; public byte Alpha; public int Visible, Client; }
     [DllImport("dwmapi.dll")] static extern int DwmRegisterThumbnail(IntPtr dst, IntPtr src, out IntPtr t); [DllImport("dwmapi.dll")] static extern int DwmUnregisterThumbnail(IntPtr t); [DllImport("dwmapi.dll")] static extern int DwmUpdateThumbnailProperties(IntPtr t, ref THUMB p); [DllImport("dwmapi.dll")] static extern int DwmQueryThumbnailSourceSize(IntPtr t, out POINT s);
     static Surface tip, s; static readonly List<IntPtr> live = new List<IntPtr>(); static DispatcherTimer wait, bye; static Action next; static FrameworkElement at;
-    public static bool Open { get { return s != null && s.Shown; } }
+    public static bool Open { get { return s != null && s.Shown; } } public static bool Has(POINT p) { return Open && s.Has(p); }
     static void Init()
     {
         if (tip != null) return; tip = new Surface("Layer 이름") { Round = 12, Dy = 6 }; s = new Surface("Layer 미리 보기") { Round = 20, Dy = 10 }; wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(380) }; wait.Tick += (o, e) => { wait.Stop(); if (next != null) next(); }; bye = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
@@ -59,7 +59,7 @@ static class Preview
         foreach (var w in wins)
         {
             var x = w; var name = Look.Text(w.Title, 12.5, true); var shut = new Btn("닫기", Look.Icon("x", 12), 12) { Width = 26, Height = 26 }; shut.Click += (o, e) => { Wins.Shut(x); Hide(); }; DockPanel.SetDock(shut, System.Windows.Controls.Dock.Right); var head = new DockPanel { Height = 30, Margin = new Thickness(8, 0, 2, 0) }; head.Children.Add(shut); head.Children.Add(name);
-            var body = new StackPanel(); body.Children.Add(head); body.Children.Add(new Border { Height = th }); var b = new Btn(w.Title, body, 15, null, Look.B(30, 255, 255, 255)) { Width = cw, Height = ch }; b.Click += (o, e) => { Wins.Go(x); Hide(); }; b.PreviewMouseDown += (o, e) => { if (e.ChangedButton == MouseButton.Middle) { Wins.Shut(x); Hide(); } }; p.Children.Add(b);
+            var body = new StackPanel(); body.Children.Add(head); body.Children.Add(new Border { Height = th }); var b = new Btn(w.Title, body, 15, null, Look.Hover) { Width = cw, Height = ch }; b.Click += (o, e) => { Wins.Go(x); Hide(); }; b.PreviewMouseDown += (o, e) => { if (e.ChangedButton == MouseButton.Middle) { Wins.Shut(x); Hide(); } }; p.Children.Add(b);
             spots.Add(new Rect(6 + (col ? 0 : n * cw) + 6, 6 + (col ? n * ch : 0) + 32, tw, th)); n++;
         }
         s.Face.Child = p; Menu.Place(s, at, (col ? cw : cw * n) + 12, (col ? ch * n : ch) + 12); s.Show(true); IntPtr dst = Glass.Ok ? s.Under.Handle : s.Handle;

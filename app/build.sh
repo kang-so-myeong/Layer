@@ -5,4 +5,5 @@ REF=(-nologo -utf8output -codepage:65001 -optimize -platform:x64 -langversion:7.
 if [ "$1" = media ]; then "$CSC" "${REF[@]}" -target:exe "-out:..\\test\\Media.exe" "..\\test\\Media.cs"
 elif [ "$1" = change ]; then "$CSC" "${REF[@]}" -target:exe "-out:..\\test\\Change.exe" "..\\test\\Change.cs" Native.cs Sound.cs Gear.cs
 elif [ "$1" = probe ]; then "$CSC" "${REF[@]}" -target:exe '-out:..\test\Probe.exe' '..\test\Probe.cs' Native.cs Sound.cs Gear.cs
-else "$CSC" "${REF[@]}" -target:winexe -win32manifest:app.manifest -win32icon:icon.ico "-out:${OUT:-..\\Layer.exe}" '*.cs'; fi
+else "/c/Program Files (x86)/Windows Kits/10/bin/10.0.22621.0/x64/fxc.exe" /nologo /T ps_3_0 /E main /Fo warp.ps warp.hlsl | grep -v "compilation object save succeeded"
+"$CSC" "${REF[@]}" -resource:warp.ps,warp.ps -target:winexe -win32manifest:app.manifest -win32icon:icon.ico "-out:${OUT:-..\\Layer.exe}" '*.cs'; fi
