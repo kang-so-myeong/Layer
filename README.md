@@ -17,7 +17,11 @@
 
 복사한 것은 메모리에만 두고 파일로 남기지 않습니다. 인터넷으로 보내는 것도 없습니다.
 
-## 만들기
+## 받기
+
+[Releases](https://github.com/kang-so-myeong/Layer/releases/latest)에서 `Layer.exe`를 받아 새 폴더에 넣고 실행합니다. 서명이 없는 파일이라 처음에 윈도우가 경고를 띄울 수 있습니다.
+
+## 직접 만들기
 
 Windows 11, Visual Studio 2022(C#), Windows SDK 10.0.22621, Git Bash가 필요합니다.
 
