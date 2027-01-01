@@ -140,16 +140,12 @@ static class Bar
     static bool AtEdge(POINT p) { var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds; if (p.X < b.Left || p.X >= b.Right || p.Y < b.Top || p.Y >= b.Bottom) return false; if (p.Y >= b.Bottom - 2) return true; return Set.Pos == "왼쪽" ? p.X <= b.Left + 1 : Set.Pos == "오른쪽" && p.X >= b.Right - 2; }
     static int edge;
 
-    // 화면 끝의 손잡이. 누르면 도크가 내려가고, 다시 누르면 올라온다
+    // 화면 맨 아래 끝. 보이지 않지만 어디를 눌러도 도크가 내려가고 올라온다
     static Surface grip;
     static void Grip()
     {
-        if (grip == null)
-        {
-            grip = new Surface("Layer 도크 손잡이") { Round = 3 }; var line = new Border { Background = Look.B(190, 255, 255, 255), CornerRadius = new CornerRadius(3) }; grip.Face.Child = line; grip.Win.Cursor = Cursors.Hand;
-            grip.Win.MouseEnter += (s, e) => line.SetResourceReference(Border.BackgroundProperty, "ac"); grip.Win.MouseLeave += (s, e) => line.Background = Look.B(190, 255, 255, 255); grip.Win.MouseLeftButtonUp += (s, e) => Toggle();
-        }
-        double n = 110, h = 6; if (Set.Pos == "왼쪽") grip.Put(0, (Look.H - n) / 2, h, n); else if (Set.Pos == "오른쪽") grip.Put(Look.W - h, (Look.H - n) / 2, h, n); else grip.Put((Look.W - n) / 2, Look.H - h, n, h);
+        if (grip == null) { grip = new Surface("Layer 아래 끝") { Round = 0, Bare = true }; grip.Face.BorderThickness = new Thickness(0); grip.Face.Background = Look.B(1, 0, 0, 0); grip.Win.MouseLeftButtonDown += (s, e) => { if (e.ClickCount != 2) Toggle(); }; }
+        grip.Put(0, Look.H - 3, Look.W, 3);
     }
     public static void Toggle()
     {

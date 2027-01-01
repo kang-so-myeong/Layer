@@ -31,7 +31,7 @@ static class Set
     public static string Shape { get { return Get("아이콘 모양", "원래대로"); } }
     public static string Color { get { return Get("색", "배경"); } }
     public static bool Always { get { return Way == "항상"; } }
-    /// 도크를 언제 보일지: 직접(손잡이나 단축키로 올리고 내리기), 숨기(창이 가리면 저절로), 항상
+    /// 도크를 언제 보일지: 직접(화면 맨 아래를 누르거나 단축키로 올리고 내리기), 숨기(창이 가리면 저절로), 항상
     public static string Way { get { var w = Get("도크", "직접"); return w == "숨기" || w == "항상" ? w : "직접"; } } public static bool Own { get { return Way == "직접"; } }
     public static bool Down { get { return Own && Get("도크 내림", "0") == "1"; } }
 }
@@ -101,7 +101,7 @@ class Btn : Button
 class Surface
 {
     public readonly Window Win; public readonly IntPtr Handle; public readonly Border Face; readonly Glass glass; readonly Glass.Piece piece; readonly Stopwatch clock = new Stopwatch();
-    public double X, Y, Width, Height, Dx, Dy; public double? Round; public bool Fill; double t, from, to; bool moving; readonly bool focus; public Action Lost; public static readonly List<Surface> All = new List<Surface>();
+    public double X, Y, Width, Height, Dx, Dy; public double? Round; public bool Fill, Bare; double t, from, to; bool moving; readonly bool focus; public Action Lost; public static readonly List<Surface> All = new List<Surface>();
     public bool Shown { get { return to > 0.5; } } public double Radius { get { return Math.Min(Round ?? Set.Round, Math.Min(Width, Height) / 2); } } public Glass Under { get { return glass; } }
 
     public Surface(string name, bool focus = false)
@@ -121,8 +121,8 @@ class Surface
     public void Draw()
     {
         if (Width <= 0) return; double r = Radius, sc = Look.S; int x = (int)Math.Round((X + Dx * (1 - t)) * sc), y = (int)Math.Round((Y + Dy * (1 - t)) * sc), w = (int)Math.Round(Width * sc), h = (int)Math.Round(Height * sc);
-        Face.CornerRadius = new CornerRadius(r); Face.Opacity = t; if (!Glass.Ok) Face.Background = new SolidColorBrush(Look.Paint);
-        N.SetWindowPos(Handle, new IntPtr(-1), x, y, w, h, 0x10); if (t > 0 || to > 0) { Glass.Set(piece, 0, 0, w, h, r * sc, t, Fill ? Color.FromArgb(96, Look.Accent.R, Look.Accent.G, Look.Accent.B) : Look.Paint); glass.Place(Handle, x, y, w, h); }
+        Face.CornerRadius = new CornerRadius(r); Face.Opacity = t; if (!Glass.Ok && !Bare) Face.Background = new SolidColorBrush(Look.Paint);
+        N.SetWindowPos(Handle, new IntPtr(-1), x, y, w, h, 0x10); if (!Bare && (t > 0 || to > 0)) { Glass.Set(piece, 0, 0, w, h, r * sc, t, Fill ? Color.FromArgb(96, Look.Accent.R, Look.Accent.G, Look.Accent.B) : Look.Paint); glass.Place(Handle, x, y, w, h); }
     }
     public bool Has(POINT p) { return Shown && p.X >= X * Look.S - 1 && p.X <= (X + Width) * Look.S + 1 && p.Y >= Y * Look.S - 1 && p.Y <= (Y + Height) * Look.S + 1; }
 }
